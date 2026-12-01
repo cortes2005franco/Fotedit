@@ -1,0 +1,34 @@
+name: Publicar APK Fotedit
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publicar-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fotedit-Android
+          run-id: 46730600537
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Publicar APK experimental
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s apk/app-release.apk
+          mv apk/app-release.apk apk/Fotedit-0.1.0.apk
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 apk/Fotedit-0.1.0.apk --clobber
+          else
+            gh release create v0.1.0 apk/Fotedit-0.1.0.apk --target 03ecfcb3b6a075cf1de107417f86c3ecdd794c44 --title "Fotedit 0.1.0 experimental" --notes "Primera compilación Android exitosa. Versión experimental; aún faltan herramientas y pruebas en dispositivos reales." --prerelease
+          fi
