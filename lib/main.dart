@@ -62,7 +62,7 @@ class _HomeState extends State<Home> {
   }
   @override Widget build(BuildContext context){
     final projects=widget.store.list();
-    return Scaffold(appBar:AppBar(title:const Text('Fotedit'),actions:[IconButton(tooltip:'Información',onPressed:()=>showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const Text('Fotedit 0.1.0'),content:const Text('Editor local. La sincronización Google y otras herramientas siguen en desarrollo.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cerrar'))])),icon:const Icon(Icons.info_outline))]),
+    return Scaffold(appBar:AppBar(title:const Text('Fotedit')),
       body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
         Text('Crear nuevo proyecto',style:Theme.of(context).textTheme.titleLarge),
         const SizedBox(height:12),
@@ -209,7 +209,7 @@ class _EditorState extends State<Editor>{
   Widget colors(int current,ValueChanged<int> fn)=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
     for(final color in [0x00000000,0xffffffff,0xff000000,0xffe53935,0xffff9800,0xffffeb3b,0xff43a047,0xff00bcd4,0xff2196f3,0xff673ab7,0xffe91e63,0xff9e9e9e])Padding(padding:const EdgeInsets.all(4),child:InkWell(onTap:()=>fn(color),child:Container(width:35,height:35,decoration:BoxDecoration(color:Color(color),shape:BoxShape.circle,border:Border.all(color:current==color?Colors.lightBlueAccent:Colors.grey,width:current==color?3:1)),child:color==0?const Icon(Icons.block,size:19):null))),
     IconButton(tooltip:'Color hexadecimal',icon:const Icon(Icons.colorize),onPressed:()async{final c=TextEditingController(text:current.toRadixString(16).padLeft(8,'0'));final value=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Color ARGB hexadecimal'),content:TextField(controller:c,maxLength:8),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,int.tryParse(c.text,radix:16)),child:const Text('Aplicar'))]));c.dispose();if(value!=null)fn(value);})
-  ])));
+  ]));
   Widget controls(){
     final l=layer;
     if(panel=='proporcion')return Column(children:[
