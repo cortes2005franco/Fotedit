@@ -1,0 +1,85 @@
+name: Fotedit Toolbox - compilacion FOSS restringida
+on:
+  push:
+    branches: [imagetoolbox-offline]
+    paths:
+      - 'imagetoolbox_offline/**'
+      - '.github/workflows/imagetoolbox-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fotedit-toolbox-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: T8RIN/ImageToolbox
+          ref: 4e0c2133e44fb298323fe6b21c723b3fff1c7505
+          path: upstream
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Aplicar restricciones verificables al código fuente
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = "4e0c2133e44fb298323fe6b21c723b3fff1c7505"
+          python3 imagetoolbox_offline/review.py upstream informes
+          python3 imagetoolbox_offline/adapt.py upstream
+          git -C upstream diff > informes/cambios-fotedit.diff
+          cp upstream/LICENSE informes/LICENSE-origen
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar FOSS desde fuentes sin secretos de firma
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          bash ./gradlew :app:assembleFossRelease --build-cache --max-workers=2 -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx3g
+      - name: Verificar dependencias FOSS
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          bash ./gradlew :app:dependencies --configuration fossReleaseRuntimeClasspath --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g > ../informes/dependencias-foss.txt
+          if grep -E 'com\.google\.firebase:firebase-(analytics|crashlytics)|com\.google\.android\.gms:play-services-ads(:|-lite:)' ../informes/dependencias-foss.txt; then
+            echo "Dependencia de analitica o anuncios prohibida"; exit 1
+          fi
+      - name: Verificar permisos y firma experimental
+        run: |
+          set -euo pipefail
+          apk="$(find upstream/app/build/outputs/apk/foss/release -name '*universal*.apk' | head -n 1)"
+          if [ -z "$apk" ]; then apk="$(find upstream/app/build/outputs/apk/foss/release -name '*arm64-v8a*.apk' | head -n 1)"; fi
+          test -n "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/aapt" dump permissions "$apk" | tee informes/permisos-apk.txt
+          python3 imagetoolbox_offline/verify_apk.py informes/permisos-apk.txt
+          "$tools/aapt" dump badging "$apk" > informes/identidad-apk.txt
+          grep -F "package: name='com.fotedit.imagetoolbox'" informes/identidad-apk.txt
+          mkdir -p prueba
+          keytool -genkeypair -keystore "$RUNNER_TEMP/prueba.jks" -storepass android -keypass android -alias fotedit-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Fotedit Experimental"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/prueba.jks" --ks-pass pass:android --key-pass pass:android --ks-key-alias fotedit-test --out prueba/Fotedit-Toolbox-4.2.0-EXPERIMENTAL.apk "$apk"
+          "$tools/apksigner" verify --verbose --print-certs prueba/Fotedit-Toolbox-4.2.0-EXPERIMENTAL.apk > informes/firma.txt
+          (cd prueba && sha256sum *.apk > SHA256SUMS.txt)
+          cp upstream/LICENSE prueba/LICENSE-origen
+          cp informes/permisos-apk.txt prueba/
+          printf '%s\n' 'SOLO PRUEBAS. No auditada completamente. Funciones de IA ocultas pero no eliminadas del binario. Firma temporal no apta para actualizaciones.' > prueba/ADVERTENCIA.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Revision-compilacion-Toolbox
+          path: informes/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fotedit-Toolbox-EXPERIMENTAL
+          path: prueba/
+          if-no-files-found: error
