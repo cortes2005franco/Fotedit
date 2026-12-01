@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:image_picker/image_picker.dart';
 import 'package:gal/gal.dart';
 import 'package:image/image.dart' as img;
@@ -138,7 +138,7 @@ class _EditorState extends State<Editor>{
     c.dispose();
   }
   Future<void> importFont()async{
-    try{final picked=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['ttf','otf']);final path=picked?.files.single.path;if(path==null)return;final family=await widget.store.importFont(path);if(mounted)change('font',family);}catch(e){if(mounted)notice('Fuente no válida: $e');}
+    try{final picked=await fs.openFile(acceptedTypeGroups: const [fs.XTypeGroup(label:'Fuentes TTF y OTF', extensions:['ttf','otf'], uniformTypeIdentifiers:['public.font','public.truetype-font','public.opentype-font'])]);final path=picked?.path;if(path==null)return;final family=await widget.store.importFont(path);if(mounted)change('font',family);}catch(e){if(mounted)notice('Fuente no válida: $e');}
   }
   void duplicate(){final l=layer;if(l==null)return;final c=clone(l);c['id']=newId();c['base']=false;c['cell']=false;c['x']=(numAt(c,'x')+.025).clamp(0,1).toDouble();c['y']=(numAt(c,'y')+.025).clamp(0,1).toDouble();mutate((){layers.add(c);selected=c['id'] as String;});}
   void reorder(int delta){final l=layer;if(l==null||l['base']==true||l['cell']==true)return;final index=layers.indexOf(l);final min=layers.isNotEmpty&&layers.first['base']==true?1:0;final target=(index+delta).clamp(min,layers.length-1).toInt();if(index!=target)mutate((){layers.removeAt(index);layers.insert(target,l);});}
