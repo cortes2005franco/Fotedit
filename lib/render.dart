@@ -93,7 +93,7 @@ class EditorPainter extends CustomPainter {
   final String? selected;
   @override void paint(Canvas canvas,Size size){
     final tile=size.width/24;
-    for(var y=0;y<size.height;y+=tile){for(var x=0;x<size.width;x+=tile){canvas.drawRect(Rect.fromLTWH(x,y,tile,tile),Paint()..color=((x/tile).round()+(y/tile).round())%2==0?Colors.grey.shade700:Colors.grey.shade500);}}
+    for(double y=0;y<size.height;y+=tile){for(double x=0;x<size.width;x+=tile){canvas.drawRect(Rect.fromLTWH(x,y,tile,tile),Paint()..color=((x/tile).round()+(y/tile).round())%2==0?Colors.grey.shade700:Colors.grey.shade500);}}
     renderProject(canvas,size,project,images);
     for(final raw in project['layers'] as List){
       final l=Map<String,dynamic>.from(raw as Map);

@@ -160,7 +160,7 @@ class _EditorState extends State<Editor>{
       final r=layerRect(l,previewSize);
       l[base?'dx':'x']=(startX+delta.dx/(base?r.width:previewSize.width)).clamp(-1,2).toDouble();
       l[base?'dy':'y']=(startY+delta.dy/(base?r.height:previewSize.height)).clamp(-1,2).toDouble();
-      l[l['type']=='text'?'size':'zoom']=(startZoom*d.scale).clamp(l['type']=='text'?.01:.1,l['type']=='text'?.5:6.0).toDouble();
+      l[l['type']=='text'?'size':'zoom']=(startZoom*d.scale).clamp(l['type']=='text' ? 0.01 : 0.1, l['type']=='text' ? 0.5 : 6.0).toDouble();
     },history:false);
   }
   void layoutCells(int columns){
@@ -268,7 +268,7 @@ class _EditorState extends State<Editor>{
       })),
       Row(children:[const SizedBox(width:12),Expanded(child:Text(l==null?'Lienzo':l['type']=='text'?'Texto seleccionado':'Fotografía seleccionada',style:const TextStyle(fontSize:12,color:Colors.grey))),GestureDetector(onTapDown:(_)=>setState(()=>compare=true),onTapUp:(_)=>setState(()=>compare=false),onTapCancel:()=>setState(()=>compare=false),child:const Padding(padding:EdgeInsets.all(10),child:Icon(Icons.compare,size:20))) ]),
       const Divider(height:1),
-      if(panel!='principal')ConstrainedBox(constraints:const BoxConstraints(maxHeight:250),child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(children:[Row(children:[IconButton(tooltip:'Volver',onPressed:()=>setState(()=>panel=l==null?'principal':l['type']=='text'?'texto':'foto'),icon:const Icon(Icons.arrow_back)),Expanded(child:Text(panel)),IconButton(tooltip:'Aplicar',onPressed:()=>setState(()=>panel='principal'),icon:const Icon(Icons.check))]),controls()]))),
+      if(panel!='principal')ConstrainedBox(constraints:const BoxConstraints(maxHeight:250),child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(children:[Row(children:[IconButton(tooltip:'Volver',onPressed:()=>setState(()=>panel=l==null?'principal':l['type']=='text'?'texto':'foto'),icon:const Icon(Icons.arrow_back)),Expanded(child:Text(panel)),IconButton(tooltip:'Aplicar',onPressed:()=>setState(()=>panel='principal'),icon:const Icon(Icons.check))]),controls()])))),
       bar([tool(Icons.aspect_ratio,'Encajar',()=>setState(()=>panel='proporcion')),tool(Icons.text_fields,'Texto',addText),tool(Icons.add_photo_alternate,'Añadir',()=>addPhoto()),tool(Icons.palette,'Fondo',()=>setState(()=>panel='fondo')),if(p['collage']==true)tool(Icons.grid_view,'Diseño / borde',()=>setState(()=>panel='collage')),if(l!=null)tool(Icons.tune,'Editar capa',()=>setState(()=>panel=l['type']=='text'?'texto':'foto'))]),
     ])));
   }
