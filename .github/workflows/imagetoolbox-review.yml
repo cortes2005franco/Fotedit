@@ -1,0 +1,38 @@
+name: Fotedit Image Toolbox - inspeccion de fuente
+on:
+  push:
+    branches: [imagetoolbox-offline]
+    paths:
+      - 'imagetoolbox_offline/**'
+      - '.github/workflows/imagetoolbox-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Obtener código original fijado
+        uses: actions/checkout@v4
+        with:
+          repository: T8RIN/ImageToolbox
+          ref: 4e0c2133e44fb298323fe6b21c723b3fff1c7505
+          path: upstream
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Confirmar revisión e inspeccionar sin ejecutar código de origen
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = "4e0c2133e44fb298323fe6b21c723b3fff1c7505"
+          python3 imagetoolbox_offline/review.py upstream informes
+          git -C upstream diff -- app/src/main/AndroidManifest.xml > informes/parche-manifiesto.diff
+          cp upstream/LICENSE informes/LICENSE-origen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Revision-ImageToolbox-FOSS-4.2.0
+          path: informes/
+          if-no-files-found: error
