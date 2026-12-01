@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: fotedit-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -17,12 +20,30 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
+      - uses: gradle/actions/setup-gradle@v4
       - run: bash scripts/platforms.sh
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Compilar APK con reintentos de red
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            if flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/fotedit-build.log"; then
+              exit 0
+            fi
+            if ! grep -Eiq '429|Too Many Requests|timed out|timeout|Connection reset|Could not GET|Could not HEAD|502|503|504' "$RUNNER_TEMP/fotedit-build.log"; then
+              exit 1
+            fi
+            if [ "$attempt" -eq 4 ]; then exit 1; fi
+            delay=$((attempt * 90))
+            echo "Error de red; esperando $delay segundos antes del siguiente intento."
+            sleep "$delay"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Fotedit-Android
