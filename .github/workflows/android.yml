@@ -1,7 +1,7 @@
-name: Compilar APK Fotedit
+name: Fotedit editor avanzado offline
 on:
   push:
-    branches: [main]
+    branches: [rediseno-gridart]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,8 +46,15 @@ jobs:
             sleep "$delay"
           done
           exit 1
+      - name: Verificar APK sin permiso de Internet
+        run: |
+          set -euo pipefail
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          "$aapt" dump permissions build/app/outputs/flutter-apk/app-release.apk | tee permisos.txt
+          if grep -q 'android.permission.INTERNET' permisos.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Fotedit-Android
+          name: Fotedit-Editor-Experimental
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

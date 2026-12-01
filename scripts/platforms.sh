@@ -14,6 +14,8 @@ s=m.read_text()
 if 'WRITE_EXTERNAL_STORAGE' not in s:
     s=s.replace('<application', '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application', 1)
 s=s.replace('android:label="fotedit"','android:label="Fotedit"')
+s=s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1) if 'xmlns:tools' not in s else s
+s=s.replace('<application', '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\n    <application android:allowBackup="false"',1)
 m.write_text(s)
 p=Path('ios/Runner/Info.plist')
 with p.open('rb') as f: d=plistlib.load(f)

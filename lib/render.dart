@@ -16,13 +16,28 @@ Rect layerRect(Map<String,dynamic> l,Size s) {
   return Rect.fromCenter(center:Offset(numAt(l,'x',.5)*s.width,numAt(l,'y',.5)*s.height),width:w,height:h);
 }
 Color colorAt(Map<String,dynamic> l,String key,[int fallback=0xffffffff])=>Color(l[key] as int? ?? fallback);
+// Original local filter recipes, independent of commercial asset packs.
+const filterPresets=<String,List<double>>{
+  'Original':[0,0,0,0],
+  'Limpio':[.08,.08,.05,0],
+  'Cálido':[.03,.03,.12,.28],
+  'Frío':[.02,.12,-.08,-.28],
+  'Vintage':[.08,-.18,-.35,.32],
+  'B&N':[0,.14,-1,0],
+  'Intenso':[0,.20,.35,.02],
+  'Suave':[.10,-.22,-.12,.04],
+};
 ColorFilter adjustments(Map<String,dynamic> l) {
-  final sat=(1+numAt(l,'saturation')).clamp(0,2).toDouble();
-  final c=(1+numAt(l,'contrast')).clamp(.1,2).toDouble();
-  final b=numAt(l,'brightness')*100+(1-c)*128;
-  final t=numAt(l,'warmth')*45;
+  final preset=filterPresets[l['filter']]??filterPresets['Original']!;
+  final mix=numAt(l,'filterStrength',1).clamp(0,1).toDouble();
+  final fade=numAt(l,'fade').clamp(0,1).toDouble();
+  final sat=(1+numAt(l,'saturation')+preset[2]*mix).clamp(0,2).toDouble();
+  final c=(1+numAt(l,'contrast')+preset[1]*mix).clamp(.1,2).toDouble()*(1-fade*.38);
+  final b=(numAt(l,'brightness')+preset[0]*mix)*100+(1-c)*128+fade*12;
+  final t=(numAt(l,'warmth')+preset[3]*mix)*45;
+  final tint=numAt(l,'tint')*30;
   final r=.213*(1-sat),g=.715*(1-sat),bl=.072*(1-sat);
-  return ColorFilter.matrix([(r+sat)*c,g*c,bl*c,0,b+t,r*c,(g+sat)*c,bl*c,0,b,r*c,g*c,(bl+sat)*c,0,b-t,0,0,0,1,0]);
+  return ColorFilter.matrix([(r+sat)*c,g*c,bl*c,0,b+t+tint/2,r*c,(g+sat)*c,bl*c,0,b-tint,r*c,g*c,(bl+sat)*c,0,b-t+tint/2,0,0,0,1,0]);
 }
 void renderProject(Canvas canvas,Size s,Map<String,dynamic> p,Map<String,ui.Image> images) {
   final bounds=Offset.zero&s;
@@ -60,10 +75,13 @@ void renderProject(Canvas canvas,Size s,Map<String,dynamic> p,Map<String,ui.Imag
       canvas.rotate(numAt(l,'rotation')*math.pi/180);
       canvas.scale((l['flipX']==true?-1.0:1.0)*numAt(l,'zoom',1),(l['flipY']==true?-1.0:1.0)*numAt(l,'zoom',1));
       final iw=im.width.toDouble(),ih=im.height.toDouble();
-      final fit=l['cover']==false?math.min(rect.width/iw,rect.height/ih):math.max(rect.width/iw,rect.height/ih);
-      final dest=Rect.fromCenter(center:Offset.zero,width:iw*fit,height:ih*fit);
-      canvas.drawImageRect(im,Rect.fromLTWH(0,0,iw,ih),dest,Paint()..filterQuality=FilterQuality.high..colorFilter=adjustments(l)..color=Colors.white.withValues(alpha:numAt(l,'opacity',1).clamp(0,1).toDouble()));
+      final src=Rect.fromLTRB(iw*numAt(l,'cropL').clamp(0,.45),ih*numAt(l,'cropT').clamp(0,.45),iw*(1-numAt(l,'cropR').clamp(0,.45)),ih*(1-numAt(l,'cropB').clamp(0,.45)));
+      final fit=l['cover']==false?math.min(rect.width/src.width,rect.height/src.height):math.max(rect.width/src.width,rect.height/src.height);
+      final dest=Rect.fromCenter(center:Offset.zero,width:src.width*fit,height:src.height*fit);
+      canvas.drawImageRect(im,src,dest,Paint()..filterQuality=FilterQuality.high..colorFilter=adjustments(l)..color=Colors.white.withValues(alpha:numAt(l,'opacity',1).clamp(0,1).toDouble()));
       canvas.restore();
+      final vignette=numAt(l,'vignette').clamp(0,1).toDouble();
+      if(vignette>0){canvas.save();canvas.clipRRect(rr);canvas.drawRect(rect,Paint()..shader=ui.Gradient.radial(rect.center,math.max(rect.width,rect.height)*.68,[Colors.transparent,Colors.black.withValues(alpha:vignette*.8)],[.3,1]));canvas.restore();}
       if(numAt(l,'border')>0)canvas.drawRRect(rr,Paint()..style=PaintingStyle.stroke..strokeWidth=numAt(l,'border')*s.width..color=colorAt(l,'borderColor'));
     }else if(l['type']=='text'){
       final content=l['text'] as String? ?? '';
