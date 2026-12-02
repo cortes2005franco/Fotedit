@@ -12,7 +12,9 @@ import 'project.dart';
 import 'render.dart';
 import 'grid.dart';
 
-const accent = Color(0xFFFF3B6B);
+const accent = Color(0xFF4778E5);
+const panelColor=Color(0xFF1B1B1F);
+const styleColor=Color(0xFF252525);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -98,13 +100,14 @@ class _EditorState extends State<Editor>{
   final images=<String,ui.Image>{};
   final undo=<Map<String,dynamic>>[],redo=<Map<String,dynamic>>[];
   String? selected;String panel='principal';
+  String textStyle='estilo';bool showGrid=false;
   bool loading=true,exporting=false,compare=false;
   Size previewSize=Size.zero;Offset? dragStart;double startZoom=1,startX=0,startY=0,startRotation=0;
   List get layers=>p['layers'] as List;
   Map<String,dynamic>? get layer{
     for(final l in layers){if(l['id']==selected)return l as Map<String,dynamic>;}return null;
   }
-  @override void initState(){super.initState();p=clone(widget.initial);if(layers.isNotEmpty)selected=layers.first['id'] as String;_load();}
+  @override void initState(){super.initState();p=clone(widget.initial);_load();}
   Future<void> _load()async{
     try{
       final paths=<String>{for(final l in layers)if(l['type']=='photo')l['path'] as String,if(p['backgroundPath'] is String)p['backgroundPath'] as String};
@@ -133,7 +136,7 @@ class _EditorState extends State<Editor>{
       else{final l=photoLayer(rel,w:.5,h:.5);mutate((){layers.add(l);selected=l['id'] as String;panel='foto';});}
     }catch(e){if(mounted)notice('Error al importar: $e');}
   }
-  void addText(){final l=textLayer();mutate((){layers.add(l);selected=l['id'] as String;panel='texto';});editText();}
+  void addText(){final l=textLayer();mutate((){layers.add(l);selected=l['id'] as String;panel='estilo';});editText();}
   Future<void> editText()async{
     final l=layer;if(l==null||l['type']!='text')return;
     final id=l['id'];final c=TextEditingController(text:l['text'] as String);snapshot();
@@ -147,7 +150,7 @@ class _EditorState extends State<Editor>{
   void reorder(int delta){final l=layer;if(l==null||l['base']==true||l['cell']==true)return;final index=layers.indexOf(l);final min=layers.isNotEmpty&&layers.first['base']==true?1:0;final target=(index+delta).clamp(min,layers.length-1).toInt();if(index!=target)mutate((){layers.removeAt(index);layers.insert(target,l);});}
   void remove(){final l=layer;if(l==null||l['base']==true||l['cell']==true)return;mutate((){layers.remove(l);selected=layers.isEmpty?null:layers.last['id'] as String;panel='principal';});}
   void selectAt(Offset offset){
-    for(final l in layers.reversed){if(layerRect(l as Map<String,dynamic>,previewSize).contains(offset)){setState((){selected=l['id'] as String;panel=l['type']=='text'?'texto':'foto';});return;}}
+    for(final l in layers.reversed){if(layerRect(l as Map<String,dynamic>,previewSize).contains(offset)){setState((){selected=l['id'] as String;panel=l['type']=='text'?textStyle:'foto';});return;}}
     setState((){selected=null;panel='principal';});
   }
   void scaleStart(ScaleStartDetails d){
@@ -228,21 +231,18 @@ class _EditorState extends State<Editor>{
     }catch(e){if(mounted)notice('No se pudo exportar: $e');}
     finally{for(final i in full.values)i.dispose();if(mounted)setState(()=>exporting=false);}
   }
-  Widget tool(IconData icon,String label,VoidCallback action)=>Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:InkWell(onTap:action,borderRadius:BorderRadius.circular(8),child:SizedBox(width:76,height:63,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:23),const SizedBox(height:5),Text(label,style:const TextStyle(fontSize:11),textAlign:TextAlign.center,maxLines:2)]))));
+  Widget tool(IconData icon,String label,VoidCallback action)=>Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:InkWell(onTap:action,borderRadius:BorderRadius.circular(8),child:SizedBox(width:64,height:58,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:23),const SizedBox(height:5),Text(label,style:const TextStyle(fontSize:11),textAlign:TextAlign.center,maxLines:2)]))));
   Widget bar(List<Widget> children)=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:children));
   Widget slider(String title,double value,double min,double max,ValueChanged<double> change)=>Row(children:[SizedBox(width:90,child:Text(title,style:const TextStyle(fontSize:12))),Expanded(child:Slider(min:min,max:max,value:value.clamp(min,max).toDouble(),onChangeStart:(_)=>snapshot(),onChanged:change)),SizedBox(width:46,child:Text(value.toStringAsFixed(max<=6?2:0),style:const TextStyle(fontSize:12)))]);
   Widget ls(String title,String key,double min,double max,[double fallback=0])=>slider(title,numAt(layer!,key,fallback),min,max,(v)=>change(key,v,history:false));
   Widget ps(String title,String key,double min,double max,[double fallback=0])=>slider(title,numAt(p,key,fallback),min,max,(v)=>mutate(()=>p[key]=v,history:false));
   Widget colors(int current,ValueChanged<int> fn)=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-    for(final color in [0x00000000,0xffffffff,0xff000000,0xffe53935,0xffff9800,0xffffeb3b,0xff43a047,0xff00bcd4,0xff2196f3,0xff673ab7,0xffe91e63,0xff9e9e9e])Padding(padding:const EdgeInsets.all(4),child:InkWell(onTap:()=>fn(color),child:Container(width:35,height:35,decoration:BoxDecoration(color:Color(color),shape:BoxShape.circle,border:Border.all(color:current==color?Colors.lightBlueAccent:Colors.grey,width:current==color?3:1)),child:color==0?const Icon(Icons.block,size:19):null))),
+    for(final color in [0x00000000,0xffffffff,0xff000000,0xffe53935,0xffff0000,0xffff9800,0xffffff00,0xffffeb3b,0xff43a047,0xff00bcd4,0xff2196f3,0xff673ab7,0xffe91e63,0xff9e9e9e])Padding(padding:const EdgeInsets.all(4),child:InkWell(onTap:()=>fn(color),child:Container(width:43,height:43,decoration:BoxDecoration(color:Color(color),borderRadius:BorderRadius.circular(5),border:Border.all(color:current==color?accent:Colors.transparent,width:current==color?3:1)),child:color==0?const Icon(Icons.block,size:19):null))),
     IconButton(tooltip:'Color hexadecimal',icon:const Icon(Icons.colorize),onPressed:()async{final c=TextEditingController(text:current.toRadixString(16).padLeft(8,'0'));final value=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Color ARGB hexadecimal'),content:TextField(controller:c,maxLength:8),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,int.tryParse(c.text,radix:16)),child:const Text('Aplicar'))]));c.dispose();if(value!=null)fn(value);})
   ]));
   Widget controls(){
     final l=layer;
-    if(panel=='proporcion')return Column(children:[
-      bar([for(final e in <String,double>{'1:1':1,'4:5':.8,'3:4':.75,'4:3':4/3,'9:16':9/16,'16:9':16/9,'2:3':2/3,'3:2':1.5,'5:4':1.25,'1:2':.5,'2:1':2,'3:1':3,'7:3':7/3,'8:3':8/3,'9:20':.45,'7:10':.7,'A4':210/297,'A5':148/210,'25×35':25/35,'35×45':35/45,'Carta':8.5/11,'Oficio':8.5/14,'Portada FB':820/312,'Header X':3}.entries)Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(e.key),selected:(numAt(p,'ratio')-e.value).abs()<.0001,onSelected:(_)=>setRatio(e.value)))]),
-      slider('Personalizado',numAt(p,'ratio',.8),.3,3,setRatio)
-    ]);
+    if(panel=='proporcion')return ratioCards();
     if(panel=='fondo')return Column(children:[
       bar([tool(Icons.palette,'Color',()=>mutate(()=>p['backgroundMode']='color')),tool(Icons.gradient,'Degradado',()=>mutate((){p['backgroundMode']='gradient';p['background2']??=0xff000000;})),tool(Icons.blur_on,'Borroso',()=>mutate((){p['backgroundMode']='blur';if(l?['type']=='photo')p['backgroundPath']=l!['path'];})),tool(Icons.image,'Foto',()=>addPhoto(background:true)),tool(Icons.grid_on,'PNG',()=>mutate((){p['backgroundMode']='color';p['background']=0;}))]),
       colors(p['background'] as int,(c)=>mutate(()=>p['background']=c)),
@@ -255,10 +255,8 @@ class _EditorState extends State<Editor>{
       TextButton(onPressed:()=>mutate(()=>p.addAll({'margin':0.0,'spacing':0.0,'corner':0.0})),child:const Text('Restablecer'))
     ]);
     if(l==null)return const SizedBox(height:12);
-    if(panel=='foto'&&l['type']=='photo')return Column(children:[
-      bar([tool(l['locked']==true?Icons.lock:Icons.lock_open,'Bloquear',()=>change('locked',l['locked']!=true)),tool(Icons.swap_horiz,'Reemplazar',()=>addPhoto(replace:true)),tool(Icons.rotate_right,'90°',()=>change('rotation',numAt(l,'rotation')+90)),tool(Icons.fit_screen,'Ajustar',()=>change('cover',false)),tool(Icons.crop_free,'Rellenar',()=>change('cover',true)),tool(Icons.flip,'Horizontal',()=>change('flipX',l['flipX']!=true)),tool(Icons.flip_camera_android,'Vertical',()=>change('flipY',l['flipY']!=true)),tool(Icons.arrow_upward,'Adelantar',()=>reorder(1)),tool(Icons.arrow_downward,'Retroceder',()=>reorder(-1)),tool(Icons.copy,'Duplicar',duplicate),tool(Icons.delete_outline,'Eliminar',remove),tool(Icons.crop,'Recortar',()=>setState(()=>panel='recortar')),tool(Icons.filter,'Filtros',()=>setState(()=>panel='filtros')),tool(Icons.border_outer,'Contorno',()=>setState(()=>panel='fotoborde')),tool(Icons.tune,'Ajustes',()=>setState(()=>panel='ajustes'))]),
-      ls('Zoom','zoom',.1,6,1),ls('Girar','rotation',-360,360),ls('Izq./der.','dx',-1,1),ls('Arriba/abajo','dy',-1,1)
-    ]);
+    if((panel=='foto'||panel=='posicion')&&l['type']=='photo')return photoStrip(l);
+    if(panel=='zoom'&&l['type']=='photo')return Column(children:[ls('Zoom','zoom',.1,6,1),ls('Izquierda / derecha','dx',-1,1),ls('Arriba / abajo','dy',-1,1)]);
     if(panel=='recortar'&&l['type']=='photo')return Column(children:[
       const Text('Recorte no destructivo · porcentaje por lado',style:TextStyle(fontSize:12,color:Colors.white70)),
       ls('Izquierda','cropL',0,.45),ls('Derecha','cropR',0,.45),ls('Superior','cropT',0,.45),ls('Inferior','cropB',0,.45),
@@ -283,10 +281,12 @@ class _EditorState extends State<Editor>{
       bar([tool(Icons.edit,'Teclado',editText),tool(Icons.copy,'Duplicar',duplicate),tool(Icons.content_copy,'Copiar texto',(){Clipboard.setData(ClipboardData(text:l['text'] as String));notice('Texto copiado');}),tool(Icons.font_download,'Fuente',()=>setState(()=>panel='fuente')),tool(Icons.palette,'Estilo',()=>setState(()=>panel='estilo')),tool(Icons.format_align_center,'Alinear',()=>setState(()=>panel='alinear')),tool(Icons.layers,'Fondo',()=>setState(()=>panel='textofondo')),tool(Icons.border_outer,'Borde',()=>setState(()=>panel='borde')),tool(Icons.blur_on,'Sombra',()=>setState(()=>panel='sombra')),tool(Icons.lock_outline,'Bloquear',()=>change('locked',l['locked']!=true)),tool(Icons.arrow_upward,'Adelantar',()=>reorder(1)),tool(Icons.arrow_downward,'Retroceder',()=>reorder(-1)),tool(Icons.delete_outline,'Eliminar',remove)]),
       ls('Tamaño','size',.01,.4,.075),ls('Giro','rotation',-180,180),ls('Ancho','w',.1,1.5,.88)
     ]);
+    if(l['type']=='text'&&panel=='curva')return Column(children:[ls('Curva','curve',-1,1),TextButton(onPressed:()=>change('curve',0.0),child:const Text('Restablecer'))]);
+    if(l['type']=='text'&&panel=='preajuste')return bar([for(final e in <String,List<int>>{'Blanco':[0xffffffff,0,0xff000000],'Titular':[0xffffffff,0xffff0000,0xff000000],'Amarillo':[0xff000000,0xffffff00,0xff000000],'Contorno':[0xffffffff,0,0xffff0000]}.entries)Padding(padding:const EdgeInsets.all(5),child:ActionChip(label:Text(e.key,style:TextStyle(color:Color(e.value[0]),fontWeight:FontWeight.bold)),backgroundColor:Color(e.value[1]==0?0xff45454a:e.value[1]),onPressed:()=>mutate(()=>l.addAll({'color':e.value[0],'background':e.value[1],'strokeColor':e.value[2],'stroke':e.key=='Blanco'?0.0:.009,'bold':true}))))]);
     if(l['type']=='text'&&panel=='fuente')return Column(children:[TextButton.icon(onPressed:importFont,icon:const Icon(Icons.add),label:const Text('Importar TTF / OTF')),bar([for(final f in {'sans-serif','serif','monospace',...widget.store.fonts})Padding(padding:const EdgeInsets.all(4),child:ChoiceChip(label:Text(f,style:TextStyle(fontFamily:f)),selected:l['font']==f,onSelected:(_)=>change('font',f)))])]);
     if(l['type']=='text'&&panel=='estilo')return Column(children:[colors(l['color'] as int,(c)=>change('color',c)),ls('Tamaño','size',.01,.4,.075),ls('Opacidad','opacity',0,1,1)]);
-    if(l['type']=='text'&&panel=='textofondo')return Column(children:[colors(l['background'] as int,(c)=>change('background',c)),slider('Opacidad',((l['background'] as int)>>24&255)/255,0,1,(v)=>change('background',((v*255).round()<<24)|((l['background'] as int)&0xffffff),history:false)),ls('Redondeado','radius',0,.1),ls('Horizontal','padX',0,.1),ls('Vertical','padY',0,.1)]);
-    if(l['type']=='text'&&panel=='borde')return Column(children:[colors(l['strokeColor'] as int,(c)=>change('strokeColor',c)),ls('Grosor','stroke',0,.012)]);
+    if(l['type']=='text'&&panel=='textofondo')return Column(children:[colors(l['background'] as int,(c)=>change('background',c)),slider('Opacidad',((l['background'] as int)>>24&255)/255,0,1,(v)=>change('background',((v*255).round()<<24)|((l['background'] as int)&0xffffff),history:false)),ls('Redondeado','radius',0,.15),ls('Vertical','padY',0,.3),ls('Horizontal','padX',0,.3)]);
+    if(l['type']=='text'&&panel=='borde')return Column(children:[colors(l['strokeColor'] as int,(c)=>change('strokeColor',c)),ls('Grosor','stroke',0,.055)]);
     if(l['type']=='text'&&panel=='sombra')return Column(children:[colors(l['shadowColor'] as int,(c)=>change('shadowColor',c)),ls('Intensidad','shadow',0,1),ls('Difusión','blur',0,40,4)]);
     if(l['type']=='text'&&panel=='alinear')return Column(children:[
       bar([tool(Icons.format_bold,'Negrita',()=>change('bold',l['bold']!=true)),tool(Icons.format_italic,'Cursiva',()=>change('italic',l['italic']!=true)),tool(Icons.format_underline,'Subrayado',()=>change('underline',l['underline']!=true)),tool(Icons.strikethrough_s,'Tachado',()=>change('strike',l['strike']!=true)),tool(Icons.format_align_left,'Izquierda',()=>change('align','left')),tool(Icons.format_align_center,'Centro',()=>change('align','center')),tool(Icons.format_align_right,'Derecha',()=>change('align','right')),tool(Icons.text_fields,'MAYÚSCULAS',()=>change('text',(l['text'] as String).toUpperCase())),tool(Icons.text_format,'minúsculas',()=>change('text',(l['text'] as String).toLowerCase())),tool(Icons.title,'Inicial',()=>change('text',(l['text'] as String).replaceAllMapped(RegExp(r'\S+'),(m){final v=m[0]!.toLowerCase();return v[0].toUpperCase()+v.substring(1);})))]),
@@ -294,25 +294,118 @@ class _EditorState extends State<Editor>{
     ]);
     return const SizedBox(height:12);
   }
+  bool get editingText=>layer?['type']=='text'&&{'texto','estilo','textofondo','borde','sombra','alinear','fuente','preajuste','curva'}.contains(panel);
+  bool get styling=>{'texto','estilo','textofondo','borde','sombra','alinear'}.contains(panel);
+  void finishPanel(){setState((){panel='principal';selected=null;});persist();}
+  void nudge(String key,double delta,double min,double max){final l=layer;if(l==null||l['locked']==true)return;change(key,(numAt(l,key,key=='zoom'?1:0)+delta).clamp(min,max).toDouble());}
+  Widget photoStrip(Map<String,dynamic> l)=>Container(
+    margin:const EdgeInsets.symmetric(horizontal:12,vertical:6),
+    decoration:BoxDecoration(color:accent,borderRadius:BorderRadius.circular(5)),
+    child:Row(children:[IconButton(tooltip:'Cerrar',onPressed:finishPanel,icon:const Icon(Icons.keyboard_arrow_down,color:Colors.white)),Expanded(child:bar(panel=='posicion'?[
+      tool(Icons.zoom_in,'Acercar',()=>nudge('zoom',.05,.1,6)),
+      tool(Icons.zoom_out,'Alejar',()=>nudge('zoom',-.05,.1,6)),
+      tool(Icons.arrow_circle_left_outlined,'Izquierda',()=>nudge('dx',-.015,-1,1)),
+      tool(Icons.arrow_circle_right_outlined,'Derecha',()=>nudge('dx',.015,-1,1)),
+      tool(Icons.arrow_circle_up_outlined,'Arriba',()=>nudge('dy',-.015,-1,1)),
+      tool(Icons.arrow_circle_down_outlined,'Abajo',()=>nudge('dy',.015,-1,1)),
+      tool(Icons.tune,'Zoom',()=>setState(()=>panel='zoom')),
+      tool(Icons.swap_horiz,'Imagen',()=>setState(()=>panel='foto')),
+    ]:[
+      tool(Icons.add_photo_alternate_outlined,'Reemplazar',()=>addPhoto(replace:true)),
+      tool(Icons.rotate_right,'Girar',()=>change('rotation',numAt(l,'rotation')+90)),
+      tool(Icons.fit_screen,'Ajustar',()=>mutate(()=>l.addAll({'cover':false,'zoom':1.0,'dx':0.0,'dy':0.0}))),
+      tool(Icons.crop_free,'Rellenar',()=>mutate(()=>l.addAll({'cover':true,'zoom':1.0,'dx':0.0,'dy':0.0}))),
+      tool(Icons.flip_camera_android,'Vertical',()=>change('flipY',l['flipY']!=true)),
+      tool(Icons.flip,'Horizontal',()=>change('flipX',l['flipX']!=true)),
+      tool(Icons.open_with,'Posición',()=>setState(()=>panel='posicion')),
+      tool(Icons.crop,'Recortar',()=>setState(()=>panel='recortar')),
+      tool(Icons.tune,'Ajustes',()=>setState(()=>panel='ajustes')),
+      tool(Icons.border_outer,'Contorno',()=>setState(()=>panel='fotoborde')),
+      tool(l['locked']==true?Icons.lock:Icons.lock_open,'Bloquear',()=>change('locked',l['locked']!=true)),
+      if(l['base']!=true&&l['cell']!=true)...[tool(Icons.copy,'Duplicar',duplicate),tool(Icons.delete_outline,'Eliminar',remove)],
+    ]))]));
+  Widget ratioCards(){
+    final bases=layers.where((v)=>v['base']==true);
+    final im=bases.isEmpty?null:images[bases.first['path']];
+    final original=im==null?numAt(p,'ratio',.8):im.width/im.height;
+    final ratios=<String,double>{'Original':original,'IG 1:1':1,'IG 4:5':.8,'25×35mm':25/35,'35×45mm':35/45,'3:4':.75,'5:4':1.25,'4:3':4/3,'2:3':2/3,'3:2':1.5,'9:16':9/16,'16:9':16/9,'1:2':.5,'2:1':2,'3:1':3,'7:3':7/3,'8:3':8/3,'9:20':.45,'7:10':.7,'A4':210/297,'A5':148/210,'Carta':8.5/11,'Oficio':8.5/14,'Portada FB':820/312,'Header X':3};
+    return Column(children:[bar([ratioTile('Personalizado',1,false,()async{
+      final c=TextEditingController(text:numAt(p,'ratio',.8).toStringAsFixed(3));
+      final result=await showDialog<double>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Proporción personalizada'),content:TextField(controller:c,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Ancho / alto')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,double.tryParse(c.text.replaceAll(',','.'))),child:const Text('Aplicar'))]));
+      c.dispose();if(result!=null&&result>=.3&&result<=3&&mounted)setRatio(result);
+    },icon:Icons.tune),for(final e in ratios.entries)ratioTile(e.key,e.value,(numAt(p,'ratio')-e.value).abs()<.0001,()=>setRatio(e.value))])]);
+  }
+  Widget ratioTile(String name,double ratio,bool active,VoidCallback onTap,{IconData? icon})=>InkWell(onTap:onTap,child:SizedBox(width:81,height:94,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+    SizedBox(height:64,child:Center(child:Container(width:ratio>=1?48:48*ratio,height:ratio>=1?48/ratio:48,decoration:BoxDecoration(color:active?accent:const Color(0xFF49494F),borderRadius:BorderRadius.circular(4)),child:Icon(icon??Icons.aspect_ratio,size:22,color:active?Colors.white:Colors.white54)))),
+    Text(name,style:TextStyle(fontSize:11,color:active?accent:Colors.white60),maxLines:1)
+  ])));
+  Widget textTab(IconData icon,String name,bool active,VoidCallback onTap)=>Expanded(child:InkWell(onTap:onTap,child:Container(height:52,decoration:BoxDecoration(color:active?styleColor:panelColor,borderRadius:BorderRadius.circular(8)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:active?accent:Colors.white,size:23),const SizedBox(height:3),Text(name,style:TextStyle(fontSize:10,color:active?accent:Colors.white))]))));
+  Widget textPanel()=>Column(mainAxisSize:MainAxisSize.min,children:[
+    Container(color:panelColor,child:Row(children:[
+      textTab(Icons.keyboard,'Teclado',false,editText),
+      textTab(Icons.text_fields,'Fuente',panel=='fuente',()=>setState(()=>panel='fuente')),
+      textTab(Icons.palette,'Estilo',styling,()=>setState(()=>panel=textStyle)),
+      textTab(Icons.star_outline,'Preajuste',panel=='preajuste',()=>setState(()=>panel='preajuste')),
+      textTab(Icons.architecture,'Curva',panel=='curva',()=>setState(()=>panel='curva')),
+      IconButton(tooltip:'Aplicar texto',onPressed:finishPanel,icon:const Icon(Icons.check,size:28))
+    ])),
+    Container(color:styleColor,padding:const EdgeInsets.fromLTRB(8,6,8,10),child:Column(children:[
+      if(styling)bar([for(final e in {'estilo':'Texto','textofondo':'Fondo','borde':'Borde','sombra':'Oscuridad','alinear':'Alinear'}.entries)Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(e.value),showCheckmark:false,selectedColor:accent,backgroundColor:const Color(0xFF49494F),shape:const StadiumBorder(),side:BorderSide.none,selected:panel==e.key,onSelected:(_)=>setState(()=>panel=textStyle=e.key)))]),
+      controls()
+    ]))
+  ]);
+  void layerMenu()async{
+    final l=layer;if(l==null)return;
+    final action=await showModalBottomSheet<String>(context:context,builder:(ctx)=>SafeArea(child:Wrap(children:[
+      for(final e in <String,IconData>{'Duplicar':Icons.copy,'Copiar texto':Icons.content_copy,'Adelantar':Icons.arrow_upward,'Retroceder':Icons.arrow_downward,'Bloquear / desbloquear':Icons.lock_outline,'Eliminar':Icons.delete_outline}.entries)
+      if(e.key!='Copiar texto'||l['type']=='text')ListTile(leading:Icon(e.value),title:Text(e.key),onTap:()=>Navigator.pop(ctx,e.key))
+    ])));
+    if(!mounted)return;
+    switch(action){case 'Duplicar':duplicate();break;case 'Copiar texto':Clipboard.setData(ClipboardData(text:l['text'] as String));break;case 'Adelantar':reorder(1);break;case 'Retroceder':reorder(-1);break;case 'Bloquear / desbloquear':change('locked',l['locked']!=true);break;case 'Eliminar':remove();break;default:break;}
+  }
   @override Widget build(BuildContext context){
     final l=layer;
-    return Scaffold(appBar:AppBar(title:const Text('Fotedit'),actions:[
+    final compact=panel=='principal'||panel=='foto'||panel=='posicion';
+    return Scaffold(appBar:compact?AppBar(title:const SizedBox.shrink(),actions:[
       IconButton(tooltip:'Deshacer',onPressed:undo.isEmpty?null:()=>step(true),icon:const Icon(Icons.undo)),IconButton(tooltip:'Rehacer',onPressed:redo.isEmpty?null:()=>step(false),icon:const Icon(Icons.redo)),
-      TextButton(onPressed:exporting||loading?null:export,child:const Text('Guardar'))
-    ]),body:SafeArea(child:Column(children:[
+      TextButton(onPressed:exporting||loading?null:export,child:const Text('GUARDAR',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16,color:accent))),
+      PopupMenuButton<String>(onSelected:(v){if(v=='grid')setState(()=>showGrid=!showGrid);if(v=='layers')showModalBottomSheet<void>(context:context,builder:(ctx)=>SafeArea(child:ListView(shrinkWrap:true,children:[for(final item in layers.reversed)ListTile(leading:Icon(item['type']=='text'?Icons.text_fields:Icons.image),title:Text(item['type']=='text'?item['text'] as String:item['base']==true?'Imagen principal':'Fotografía'),onTap:(){Navigator.pop(ctx);setState((){selected=item['id'] as String;panel=item['type']=='text'?textStyle:'foto';});})])));},itemBuilder:(_)=>[PopupMenuItem(value:'grid',child:Text(showGrid?'Ocultar cuadrícula':'Mostrar cuadrícula')),const PopupMenuItem(value:'layers',child:Text('Capas'))])
+    ]):null,body:SafeArea(child:Column(children:[
       if(exporting||loading)const LinearProgressIndicator(),
       Expanded(child:LayoutBuilder(builder:(ctx,box){
         final ratio=numAt(p,'ratio',.8);
-        final w=math.min(box.maxWidth-24,(box.maxHeight-24)*ratio).clamp(1.0,double.infinity).toDouble();
+        final inset=editingText?24.0:0.0;
+        final w=math.min(box.maxWidth-inset,(box.maxHeight-12)*ratio).clamp(1.0,double.infinity).toDouble();
         previewSize=Size(w,w/ratio);
         final original=compare?clone(p):p;
         if(compare){(original['layers'] as List).removeWhere((v)=>v['type']=='text'||(v['base']!=true&&v['cell']!=true));for(final v in original['layers'] as List){v.addAll({'brightness':0.0,'contrast':0.0,'saturation':0.0,'warmth':0.0,'tint':0.0,'fade':0.0,'vignette':0.0,'filter':'Original','cropL':0.0,'cropR':0.0,'cropT':0.0,'cropB':0.0,'zoom':1.0,'rotation':0.0,'dx':0.0,'dy':0.0,'flipX':false,'flipY':false});}}
-        return Center(child:GestureDetector(onTapUp:(d)=>selectAt(d.localPosition),onScaleStart:scaleStart,onScaleUpdate:scaleUpdate,onScaleEnd:(_)=>dragStart=null,child:CustomPaint(size:previewSize,painter:EditorPainter(original,images,compare?null:selected))));
+        final rect=l==null?null:layerRect(l,previewSize);
+        final handles=editingText&&rect!=null;
+        return Center(child:SizedBox(width:previewSize.width,height:previewSize.height,child:Stack(clipBehavior:Clip.none,children:[
+          Positioned.fill(child:GestureDetector(onTapUp:(d)=>selectAt(d.localPosition),onScaleStart:scaleStart,onScaleUpdate:scaleUpdate,onScaleEnd:(_){setState(()=>dragStart=null);},child:RepaintBoundary(child:CustomPaint(size:previewSize,painter:EditorPainter(original,images,compare?null:selected,grid:showGrid||dragStart!=null))))),
+          if(handles)Positioned(top:(rect!.top-29).clamp(0.0,math.max(0.0,previewSize.height-30)).toDouble(),left:(rect!.center.dx-64).clamp(0.0,math.max(0.0,previewSize.width-128)).toDouble(),child:Row(mainAxisSize:MainAxisSize.min,children:[
+            for(final e in <IconData,VoidCallback>{Icons.close:remove,Icons.edit:editText,Icons.open_in_full:()=>setState(()=>panel='texto'),Icons.more_horiz:layerMenu}.entries)Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:InkWell(onTap:e.value,child:CircleAvatar(radius:14,backgroundColor:e.key==Icons.close?Colors.black:accent,child:Icon(e.key,color:Colors.white,size:17))))
+          ])),
+          if(handles)Positioned(left:(rect!.right-9).clamp(0.0,math.max(0.0,previewSize.width-18)).toDouble(),top:(rect!.center.dy-9).clamp(0.0,math.max(0.0,previewSize.height-18)).toDouble(),child:GestureDetector(onHorizontalDragStart:(_)=>snapshot(),onHorizontalDragUpdate:(d)=>change('w',(numAt(layer!,'w',.88)+d.delta.dx*2/previewSize.width).clamp(.1,1.5).toDouble(),history:false),child:const CircleAvatar(radius:9,backgroundColor:accent)))
+        ])));
       })),
-      Row(children:[const SizedBox(width:12),Expanded(child:Text(l==null?'Lienzo':l['type']=='text'?'Texto seleccionado':'Fotografía seleccionada',style:const TextStyle(fontSize:12,color:Colors.grey))),GestureDetector(onTapDown:(_)=>setState(()=>compare=true),onTapUp:(_)=>setState(()=>compare=false),onTapCancel:()=>setState(()=>compare=false),child:const Padding(padding:EdgeInsets.all(10),child:Icon(Icons.compare,size:20))) ]),
-      const Divider(height:1),
-      if(panel!='principal')ConstrainedBox(constraints:const BoxConstraints(maxHeight:250),child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(children:[Row(children:[IconButton(tooltip:'Volver',onPressed:()=>setState(()=>panel=l==null?'principal':l['type']=='text'?'texto':'foto'),icon:const Icon(Icons.arrow_back)),Expanded(child:Text(panel)),IconButton(tooltip:'Aplicar',onPressed:()=>setState(()=>panel='principal'),icon:const Icon(Icons.check))]),controls()])))),
-      if(panel=='principal')bar([if(p['collage']==true)tool(Icons.grid_view,'Diseño',()=>setState(()=>panel='collage')),tool(Icons.aspect_ratio,'Encajar',()=>setState(()=>panel='proporcion')),tool(Icons.crop,'Recortar',()=>openPhotoPanel('recortar')),tool(Icons.filter,'Filtro',()=>openPhotoPanel('filtros')),tool(Icons.tune,'Ajustar',()=>openPhotoPanel('ajustes')),tool(Icons.text_fields,'Texto',addText),tool(Icons.add_photo_alternate,'Añadir',()=>addPhoto()),tool(Icons.palette,'Fondo',()=>setState(()=>panel='fondo')),if(l!=null)tool(Icons.layers,'Editar capa',()=>setState(()=>panel=l['type']=='text'?'texto':'foto'))]),
+      if(editingText)ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.43),child:SingleChildScrollView(child:textPanel()))
+      else if(panel=='foto'||panel=='posicion')controls()
+      else if(panel!='principal')Container(color:panelColor,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Row(children:[IconButton(tooltip:'Volver',onPressed:()=>setState(()=>panel='principal'),icon:const Icon(Icons.close)),Expanded(child:Text(switch(panel){'proporcion'=>'Proporción','fondo'=>'Fondo','filtros'=>'Filtro','ajustes'=>'Ajustar','zoom'=>'Posición','recortar'=>'Recortar',_=>'Editar'},textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w600))),IconButton(tooltip:'Aplicar',onPressed:finishPanel,icon:const Icon(Icons.check,size:28))]),
+        ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.30),child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:controls())))
+      ]))
+      else ...[
+        Container(decoration:BoxDecoration(color:const Color(0xff39393d),borderRadius:BorderRadius.circular(30)),child:Row(mainAxisSize:MainAxisSize.min,children:[
+          TextButton(onPressed:()=>setState(()=>panel='proporcion'),child:const Text('PROPORCIÓN',style:TextStyle(color:Colors.white))),
+          Container(width:1,height:23,color:Colors.white24),
+          TextButton(onPressed:()=>setState(()=>panel='fondo'),child:const Text('FONDO',style:TextStyle(color:Colors.white))),
+        ])),
+        const SizedBox(height:8),
+        Container(color:panelColor,child:bar([
+          tool(Icons.text_fields,'Texto',addText),tool(Icons.filter,'Filtro',()=>openPhotoPanel('filtros')),tool(Icons.add_photo_alternate_outlined,'Añadir',()=>addPhoto()),tool(Icons.crop,'Recortar',()=>openPhotoPanel('recortar')),tool(Icons.tune,'Ajustar',()=>openPhotoPanel('ajustes')),tool(Icons.open_with,'Posición',()=>openPhotoPanel('posicion')),tool(Icons.image_outlined,'Imagen',()=>openPhotoPanel('foto')),if(p['collage']==true)tool(Icons.grid_view,'Diseño',()=>setState(()=>panel='collage'))
+        ])),
+      ],
     ])));
   }
 }
